@@ -1,46 +1,46 @@
-import { Hono } from 'hono'
-import { cors } from 'hono/cors'
-import { serveStatic } from 'hono/cloudflare-workers'
-import { Bindings } from './types'
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { serveStatic } from "hono/cloudflare-workers";
+import { Bindings } from "./types";
 
 // 导入路由
-import analyze from './routes/analyze'
-import extract from './routes/extract'
-import scripts from './routes/scripts'
-import tags from './routes/tags'
-import intents from './routes/intents'
-import mappings from './routes/mappings'
-import conversations from './routes/conversations'
+import analyze from "./routes/analyze";
+import extract from "./routes/extract";
+import scripts from "./routes/scripts";
+import tags from "./routes/tags";
+import intents from "./routes/intents";
+import mappings from "./routes/mappings";
+import conversations from "./routes/conversations";
 
-const app = new Hono<{ Bindings: Bindings }>()
+const app = new Hono<{ Bindings: Bindings }>();
 
 // 启用CORS
-app.use('/api/*', cors())
+app.use("/api/*", cors());
 
 // 静态文件服务
-app.use('/static/*', serveStatic({ root: './public' }))
+app.use("/static/*", serveStatic({ root: "./public" }));
 
 // API路由
-app.route('/api/analyze', analyze)
-app.route('/api/extract', extract)
-app.route('/api/scripts', scripts)
-app.route('/api/tags', tags)
-app.route('/api/intents', intents)
-app.route('/api/mappings', mappings)
-app.route('/api/conversations', conversations)
+app.route("/api/analyze", analyze);
+app.route("/api/extract", extract);
+app.route("/api/scripts", scripts);
+app.route("/api/tags", tags);
+app.route("/api/intents", intents);
+app.route("/api/mappings", mappings);
+app.route("/api/conversations", conversations);
 
 // 健康检查
-app.get('/api/health', (c) => {
-  return c.json({ 
-    status: 'ok',
-    service: '金牌话术萃取系统',
-    version: '1.0.0',
-    timestamp: new Date().toISOString()
-  })
-})
+app.get("/api/health", (c) => {
+  return c.json({
+    status: "ok",
+    service: "金牌话术萃取系统",
+    version: "1.0.0",
+    timestamp: new Date().toISOString(),
+  });
+});
 
 // 主页
-app.get('/', (c) => {
+app.get("/", (c) => {
   return c.html(`
     <!DOCTYPE html>
     <html lang="zh-CN">
@@ -98,7 +98,7 @@ app.get('/', (c) => {
                     <h3 class="text-xl font-bold text-gray-800 mb-2">差异化话术体系</h3>
                     <p class="text-gray-600">通过大模型解析金牌催收员的沟通逻辑，结合客户意图和特征聚类，输出适配不同场景的话术框架。</p>
                 </div>
-                
+
                 <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-xl transition">
                     <div class="text-secondary text-4xl mb-4">
                         <i class="fas fa-route"></i>
@@ -106,7 +106,7 @@ app.get('/', (c) => {
                     <h3 class="text-xl font-bold text-gray-800 mb-2">意图驱动响应</h3>
                     <p class="text-gray-600">建立"客户意图-最优回答"映射库，针对客户实时反馈生成针对性应答策略。</p>
                 </div>
-                
+
                 <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-xl transition">
                     <div class="text-green-500 text-4xl mb-4">
                         <i class="fas fa-robot"></i>
@@ -124,20 +124,21 @@ app.get('/', (c) => {
                 <div class="grid md:grid-cols-2 gap-6">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">对话内容</label>
-                        <textarea 
-                            id="conversationText" 
+                        <textarea
+                            id="conversationText"
                             class="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                             placeholder="输入催收对话内容..."
                         ></textarea>
-                        
+
                         <label class="block text-sm font-medium text-gray-700 mb-2 mt-4">客户回应</label>
-                        <textarea 
-                            id="customerResponse" 
+                        <textarea
+                            id="customerResponse"
                             class="w-full h-24 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                             placeholder="客户的回应（可选）..."
                         ></textarea>
-                        
-                        <button 
+
+                        <button
+                            id="analyzeBtn"
                             onclick="analyzeConversation()"
                             class="w-full mt-4 bg-primary text-white py-3 px-6 rounded-lg hover:bg-blue-600 transition font-medium"
                         >
@@ -161,13 +162,14 @@ app.get('/', (c) => {
                 <div class="grid md:grid-cols-2 gap-6">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">金牌催收员对话案例</label>
-                        <textarea 
-                            id="goldConversation" 
+                        <textarea
+                            id="goldConversation"
                             class="w-full h-48 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
                             placeholder="输入金牌催收员的成功对话案例..."
                         ></textarea>
-                        
-                        <button 
+
+                        <button
+                            id="extractBtn"
                             onclick="extractGoldScript()"
                             class="w-full mt-4 bg-yellow-500 text-white py-3 px-6 rounded-lg hover:bg-yellow-600 transition font-medium"
                         >
@@ -189,7 +191,7 @@ app.get('/', (c) => {
                     <h2 class="text-2xl font-bold text-gray-800">
                         <i class="fas fa-book text-green-500 mr-2"></i>话术库管理
                     </h2>
-                    <button 
+                    <button
                         onclick="loadScripts()"
                         class="bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition"
                     >
@@ -214,7 +216,7 @@ app.get('/', (c) => {
         <script src="/static/app.js"></script>
     </body>
     </html>
-  `)
-})
+  `);
+});
 
-export default app
+export default app;

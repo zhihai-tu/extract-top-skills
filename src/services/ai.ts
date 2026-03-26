@@ -16,15 +16,18 @@ export class AIService {
 
   constructor(config: AIServiceConfig = {}) {
     // 从环境变量或配置中获取
-    this.apiKey = config.apiKey || 'your-openai-api-key';
-    this.model = config.model || 'gpt-4o-mini';
-    this.baseURL = config.baseURL || 'https://api.openai.com/v1';
+    this.apiKey = config.apiKey || "your-openai-api-key";
+    this.model = config.model || "gpt-4o-mini";
+    this.baseURL = config.baseURL || "https://api.openai.com/v1";
   }
 
   /**
    * 分析对话内容，识别客户意图和标签
    */
-  async analyzeConversation(conversationText: string, customerResponse?: string): Promise<{
+  async analyzeConversation(
+    conversationText: string,
+    customerResponse?: string,
+  ): Promise<{
     intent: string;
     intent_category: string;
     tags: string[];
@@ -37,7 +40,7 @@ export class AIService {
 对话内容：
 ${conversationText}
 
-${customerResponse ? `客户回应：\n${customerResponse}` : ''}
+${customerResponse ? `客户回应：\n${customerResponse}` : ""}
 
 请从以下维度进行分析：
 1. 客户意图识别（还款承诺、协商延期、异议申诉、拒绝还款、情绪激动、询问详情、暂无能力）
@@ -58,39 +61,55 @@ ${customerResponse ? `客户回应：\n${customerResponse}` : ''}
 
     try {
       const response = await fetch(`${this.baseURL}/chat/completions`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: '你是一个专业的催收对话分析专家，擅长识别客户意图和提供催收建议。' },
-            { role: 'user', content: prompt }
+            {
+              role: "system",
+              content:
+                "你是一个专业的催收对话分析专家，擅长识别客户意图和提供催收建议。",
+            },
+            { role: "user", content: prompt },
           ],
-          response_format: { type: 'json_object' },
-          temperature: 0.3
-        })
+          response_format: { type: "json_object" },
+          temperature: 0.3,
+        }),
       });
 
+      const rawText = await response.text();
       if (!response.ok) {
-        throw new Error(`AI API Error: ${response.status}`);
+        throw new Error(
+          `AI API Error: HTTP ${response.status} | URL: ${this.baseURL}/chat/completions | Model: ${this.model} | Body: ${rawText.substring(0, 300)}`,
+        );
       }
 
-      const data = await response.json();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          `API 返回了非 JSON 内容（HTTP ${response.status}，URL 可能有误），响应内容：${rawText.substring(0, 300) || "(空)"}`,
+        );
+      }
       const content = data.choices[0].message.content;
       return JSON.parse(content);
     } catch (error) {
-      console.error('AI分析失败:', error);
-      // 返回默认值
+      console.error("AI分析失败:", error);
+      // 返回默认值，并将真实错误附在 suggestions 中便于调试
       return {
-        intent: '询问详情',
-        intent_category: '信息意图',
-        tags: ['新客户'],
-        sentiment: '中性',
-        key_points: ['需要人工进一步分析'],
-        suggestions: ['建议使用温和的沟通方式']
+        intent: "询问详情",
+        intent_category: "信息意图",
+        tags: ["新客户"],
+        sentiment: "中性",
+        key_points: ["需要人工进一步分析"],
+        suggestions: [
+          `AI调用失败（${error instanceof Error ? error.message : String(error)}）`,
+        ],
       };
     }
   }
@@ -132,39 +151,58 @@ ${sourceConversation}
   ]
 }`;
 
+    console.log(
+      `[extractGoldScript] 实际使用的 URL: ${this.baseURL}/chat/completions`,
+    );
+    console.log(`[extractGoldScript] 实际使用的 Model: ${this.model}`);
+    console.log(
+      `[extractGoldScript] API Key 前缀: ${this.apiKey.substring(0, 20)}...`,
+    );
     try {
       const response = await fetch(`${this.baseURL}/chat/completions`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: '你是一个专业的催收话术分析专家，擅长提炼成功话术的核心要素。' },
-            { role: 'user', content: prompt }
+            {
+              role: "system",
+              content:
+                "你是一个专业的催收话术分析专家，擅长提炼成功话术的核心要素。",
+            },
+            { role: "user", content: prompt },
           ],
-          response_format: { type: 'json_object' },
-          temperature: 0.4
-        })
+          response_format: { type: "json_object" },
+          temperature: 0.4,
+        }),
       });
 
+      const rawText = await response.text();
       if (!response.ok) {
-        throw new Error(`AI API Error: ${response.status}`);
+        throw new Error(
+          `AI API Error: HTTP ${response.status} | URL: ${this.baseURL}/chat/completions | Model: ${this.model} | Body: ${rawText.substring(0, 300)}`,
+        );
       }
 
-      const data = await response.json();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          `API 返回了非 JSON 内容（HTTP ${response.status}，URL 可能有误），响应内容：${rawText.substring(0, 300) || "(空)"}`,
+        );
+      }
       const content = data.choices[0].message.content;
       return JSON.parse(content);
     } catch (error) {
-      console.error('金牌话术提取失败:', error);
-      return {
-        communication_strategy: ['需要配置AI API Key'],
-        key_techniques: [],
-        success_factors: [],
-        suggested_scripts: []
-      };
+      console.error("金牌话术提取失败:", error);
+      // 直接抛出，让 route handler 返回真实错误信息给前端
+      throw new Error(
+        `金牌话术提取失败：${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 
@@ -174,15 +212,19 @@ ${sourceConversation}
   async recommendScript(
     intent: string,
     tags: string[],
-    availableScripts: Array<{ title: string; content: string; scenario: string }>
+    availableScripts: Array<{
+      title: string;
+      content: string;
+      scenario: string;
+    }>,
   ): Promise<Array<{ script_index: number; score: number; reason: string }>> {
     const prompt = `根据以下信息，为催收员推荐最合适的话术：
 
 客户意图：${intent}
-客户标签：${tags.join(', ')}
+客户标签：${tags.join(", ")}
 
 可用话术列表：
-${availableScripts.map((s, i) => `${i}. ${s.title}\n场景：${s.scenario}\n内容：${s.content.substring(0, 100)}...`).join('\n\n')}
+${availableScripts.map((s, i) => `${i}. ${s.title}\n场景：${s.scenario}\n内容：${s.content.substring(0, 100)}...`).join("\n\n")}
 
 请分析每个话术的适用性，返回推荐结果（最多3个），按匹配度排序。
 
@@ -199,30 +241,43 @@ ${availableScripts.map((s, i) => `${i}. ${s.title}\n场景：${s.scenario}\n内�
 
     try {
       const response = await fetch(`${this.baseURL}/chat/completions`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${this.apiKey}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`,
         },
         body: JSON.stringify({
           model: this.model,
-          messages: [
-            { role: 'user', content: prompt }
-          ],
-          response_format: { type: 'json_object' },
-          temperature: 0.3
-        })
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0.3,
+        }),
       });
 
+      const rawText = await response.text();
       if (!response.ok) {
-        throw new Error(`AI API Error: ${response.status}`);
+        throw new Error(
+          `AI API Error: HTTP ${response.status} | URL: ${this.baseURL}/chat/completions | Model: ${this.model} | Body: ${rawText.substring(0, 300)}`,
+        );
       }
 
-      const data = await response.json();
+      let data: any;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          `API 返回了非 JSON 内容（HTTP ${response.status}，URL 可能有误），响应内容：${rawText.substring(0, 300) || "(空)"}`,
+        );
+      }
       const content = JSON.parse(data.choices[0].message.content);
       return content.recommendations || [];
     } catch (error) {
-      console.error('话术推荐失败:', error);
+      console.error("话术推荐失败:", error);
+      // 推荐失败不阻断主流程，返回空数组并记录详细错误
+      console.error(
+        "话术推荐错误详情:",
+        error instanceof Error ? error.message : String(error),
+      );
       return [];
     }
   }
